@@ -1,4 +1,5 @@
 import { extractInvoiceFields } from "./parser.js";
+import { CURRENCIES, formatMoney, normalizeCurrency, summarizeSpend } from "./format.js";
 import "./style.css";
 
 const STORAGE_KEY = "ledgerly-invoices";
@@ -27,17 +28,13 @@ function escapeHtml(value = "") {
   })[character]);
 }
 
-function money(value) {
-  const number = Number(value);
-  return Number.isFinite(number)
-    ? new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(number)
-    : "—";
-}
-
 function render() {
-  const totalSpend = invoices.reduce((sum, invoice) => sum + (Number(invoice.total) || 0), 0);
-  const avgConfidence = invoices.length
-    ? Math.round(invoices.reduce((sum, invoice) => sum + Number(invoice.confidence || 0), 0) / invoices.length)
+  const totalSpend = summarizeSpend(invoices);
+  const ocrInvoices = invoices.filter((invoice) =>
+    typeof invoice.confidence === "number" && Number.isFinite(invoice.confidence),
+  );
+  const avgConfidence = ocrInvoices.length
+    ? Math.round(ocrInvoices.reduce((sum, invoice) => sum + invoice.confidence, 0) / ocrInvoices.length)
     : 0;
 
   app.innerHTML = `
@@ -64,9 +61,9 @@ function render() {
           </section>
 
           <section class="stats" aria-label="Invoice overview">
-            <article class="stat-card"><div class="stat-label">TOTAL SPEND <span class="stat-icon mint">↗</span></div><div class="stat-value">${money(totalSpend)}</div><div class="stat-caption">Across ${invoices.length} saved ${invoices.length === 1 ? "invoice" : "invoices"}</div></article>
+            <article class="stat-card"><div class="stat-label">TOTAL SPEND <span class="stat-icon mint">↗</span></div><div class="stat-value spend-value">${totalSpend.length ? totalSpend.map(escapeHtml).join("<span class=\"spend-separator\"> · </span>") : formatMoney(0)}</div><div class="stat-caption">Across ${invoices.length} saved ${invoices.length === 1 ? "invoice" : "invoices"}${totalSpend.length > 1 ? " · grouped by currency" : ""}</div></article>
             <article class="stat-card"><div class="stat-label">INVOICES PROCESSED <span class="stat-icon lilac">▤</span></div><div class="stat-value">${invoices.length}</div><div class="stat-caption">Your expense records</div></article>
-            <article class="stat-card"><div class="stat-label">AVG. OCR CONFIDENCE <span class="stat-icon peach">✳</span></div><div class="stat-value">${invoices.length ? `${avgConfidence}%` : "—"}</div><div class="stat-caption">${invoices.length ? "Review lower-confidence fields" : "Confidence appears after OCR"}</div></article>
+            <article class="stat-card"><div class="stat-label">AVG. OCR CONFIDENCE <span class="stat-icon peach">✳</span></div><div class="stat-value">${ocrInvoices.length ? `${avgConfidence}%` : "—"}</div><div class="stat-caption">${ocrInvoices.length ? `Across ${ocrInvoices.length} OCR ${ocrInvoices.length === 1 ? "invoice" : "invoices"}` : "No OCR results to average yet"}</div></article>
           </section>
 
           <section class="upload-panel">
@@ -106,15 +103,17 @@ function formatDate(value) {
 function renderInvoiceRows() {
   const query = invoiceQuery.trim().toLowerCase();
   const matchingInvoices = invoices.filter((invoice) =>
-    [invoice.vendor, invoice.fileName, invoice.date, invoice.total, invoice.tax]
+    [invoice.vendor, invoice.fileName, invoice.date, invoice.total, invoice.tax, invoice.currency]
       .some((value) => String(value ?? "").toLowerCase().includes(query)),
   );
   if (matchingInvoices.length) {
     return matchingInvoices.map((invoice) => `
       <tr>
         <td><div class="vendor-cell"><span class="vendor-avatar">${escapeHtml((invoice.vendor || "?").trim().charAt(0).toUpperCase())}</span><div><strong>${escapeHtml(invoice.vendor || "Untitled vendor")}</strong><small>${escapeHtml(invoice.fileName || "Manually added")}</small></div></div></td>
-        <td>${escapeHtml(formatDate(invoice.date))}</td><td class="amount">${money(invoice.total)}</td><td>${money(invoice.tax)}</td>
-        <td><span class="confidence ${Number(invoice.confidence) < 70 ? "low" : ""}"><span></span>${Number(invoice.confidence || 0)}%</span></td>
+        <td>${escapeHtml(formatDate(invoice.date))}</td><td class="amount">${formatMoney(invoice.total, invoice.currency)}</td><td>${formatMoney(invoice.tax, invoice.currency)}</td>
+        <td>${typeof invoice.confidence === "number" && Number.isFinite(invoice.confidence)
+          ? `<span class="confidence ${invoice.confidence < 70 ? "low" : ""}"><span></span>${invoice.confidence}%</span>`
+          : `<span class="confidence manual-confidence">Manual</span>`}</td>
         <td><div class="row-actions"><button class="icon-button edit-record" data-id="${escapeHtml(invoice.id)}" aria-label="Edit ${escapeHtml(invoice.vendor)}">✎</button><button class="icon-button delete-record" data-id="${escapeHtml(invoice.id)}" aria-label="Delete ${escapeHtml(invoice.vendor)}">×</button></div></td>
       </tr>`).join("");
   }
@@ -291,17 +290,22 @@ function renderEditor(fields = null) {
     return;
   }
   const values = fields ?? invoice ?? { vendor: "", date: "", total: "", tax: "" };
-  const confidence = invoice?.confidence ?? ocrConfidence;
+  const confidence = invoice?.confidence ?? (rawText ? ocrConfidence : null);
   editor.hidden = false;
   editor.innerHTML = `
     <div class="editor-heading"><div><div class="eyebrow">${editingId ? "REVIEW RECORD" : rawText ? "EXTRACTION PREVIEW" : "MANUAL ENTRY"}</div><h2>${editingId ? "Edit invoice details" : rawText ? "Review your invoice" : "Add invoice details"}</h2><p>${editingId ? "Make any corrections and save your changes." : rawText ? `Extracted from <strong>${escapeHtml(activeFileName)}</strong>. Check everything looks right.` : "Enter the details below, then save them to your expense list."}</p></div><button type="button" class="icon-button close-editor" aria-label="Close editor">×</button></div>
-    <div class="confidence-banner"><span class="confidence-spark">✳</span><span><strong>${confidence}% OCR confidence</strong><small>${confidence < 70 ? "Worth a closer look — OCR can stumble on handwriting or tilted pages." : "OCR did its best. A quick check is always a good idea."}</small></span><span class="confidence-track"><i style="width:${Math.max(0, Math.min(100, confidence))}%"></i></span></div>
+    ${confidence === null
+      ? `<div class="confidence-banner manual-banner"><span class="confidence-spark">✎</span><span><strong>Manual entry</strong><small>No OCR score — these details are being entered by hand.</small></span></div>`
+      : `<div class="confidence-banner"><span class="confidence-spark">✳</span><span><strong>${confidence}% OCR confidence</strong><small>${confidence < 70 ? "Worth a closer look — OCR can stumble on handwriting or tilted pages." : "OCR did its best. A quick check is always a good idea."}</small></span><span class="confidence-track"><i style="width:${Math.max(0, Math.min(100, confidence))}%"></i></span></div>`}
     <form id="invoice-form">
       <div class="form-grid">
         <label>Vendor name<input name="vendor" value="${escapeHtml(values.vendor)}" placeholder="e.g. Northstar Supplies" autocomplete="organization" /></label>
         <label>Invoice date<input name="date" type="date" value="${escapeHtml(values.date)}" /></label>
         <label>Total amount<input name="total" type="number" min="0" step="0.01" value="${escapeHtml(values.total)}" placeholder="0.00" /></label>
         <label>Tax amount<input name="tax" type="number" min="0" step="0.01" value="${escapeHtml(values.tax)}" placeholder="0.00" /></label>
+        <label>Currency<select name="currency">${Object.entries(CURRENCIES).map(([code, name]) =>
+          `<option value="${code}" ${normalizeCurrency(values.currency) === code ? "selected" : ""}>${code} — ${name}</option>`,
+        ).join("")}</select></label>
       </div>
       <div class="editor-footer"><div class="raw-preview">${rawText ? `<details><summary>View extracted text</summary><pre>${escapeHtml(rawText)}</pre></details>` : editingId ? `<span class="manual-note">Fields are editable — update any detail.</span>` : `<span class="manual-note">Add at least one detail to save this invoice.</span>`}</div><div class="form-actions"><button type="button" class="button button-quiet cancel-edit">Cancel</button><button type="submit" class="button button-dark">${editingId ? "Save changes" : "Save invoice"} <span>→</span></button></div></div>
     </form>`;
@@ -317,7 +321,8 @@ function renderEditor(fields = null) {
       date: String(formData.get("date")),
       total: String(formData.get("total")),
       tax: String(formData.get("tax")),
-      confidence: editingId ? Number(invoice.confidence) : ocrConfidence,
+      currency: normalizeCurrency(String(formData.get("currency"))),
+      confidence: editingId ? invoice.confidence : rawText ? ocrConfidence : null,
       fileName: editingId ? invoice.fileName : activeFileName,
     };
     if (!record.vendor && !record.date && !record.total && !record.tax) {
@@ -359,9 +364,11 @@ function persistInvoices(updatedInvoices = invoices) {
 
 function exportCsv() {
   if (!invoices.length) return;
-  const columns = ["Vendor", "Invoice date", "Total amount", "Tax amount", "OCR confidence", "Source file"];
+  const columns = ["Vendor", "Invoice date", "Total amount", "Tax amount", "Currency", "OCR confidence", "Source file"];
   const rows = invoices.map((invoice) => [
-    invoice.vendor, invoice.date, invoice.total, invoice.tax, `${invoice.confidence}%`, invoice.fileName,
+    invoice.vendor, invoice.date, invoice.total, invoice.tax, normalizeCurrency(invoice.currency),
+    typeof invoice.confidence === "number" && Number.isFinite(invoice.confidence) ? `${invoice.confidence}%` : "Manual",
+    invoice.fileName,
   ]);
   const csv = [columns, ...rows]
     .map((row) => row.map((value) => {
