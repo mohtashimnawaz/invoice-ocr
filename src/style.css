@@ -1,0 +1,155 @@
+:root {
+  font-family: "DM Sans", "Avenir Next", sans-serif;
+  color: #242824;
+  background: #f5f6f2;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  --ink: #242824;
+  --muted: #858b83;
+  --line: #e9ebe5;
+  --green: #2e694d;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 360px; min-height: 100vh; }
+button, input { font: inherit; }
+button { cursor: pointer; }
+.shell { min-height: 100vh; }
+
+.sidebar {
+  width: 244px; position: fixed; inset: 0 auto 0 0; background: #fff;
+  border-right: 1px solid #eeefeb; padding: 29px 18px 16px; display: flex; flex-direction: column; z-index: 2;
+}
+.brand { display: flex; align-items: center; gap: 10px; padding: 0 9px; color: var(--ink); text-decoration: none; font: 800 21px "Avenir Next", sans-serif; letter-spacing: -1.2px; }
+.brand-mark { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; background: #2f7251; color: white; font: 800 17px "Avenir Next", sans-serif; letter-spacing: -1px; }
+.brand-dot { color: #4a9a6d; }
+.workspace-label { margin: 50px 10px 12px; color: #9da29b; font-size: 10px; font-weight: 700; letter-spacing: 1.15px; }
+.nav-item { width: 100%; padding: 11px 12px; border: 0; border-radius: 8px; background: #eff5f0; color: #2f694b; text-align: left; font-weight: 600; font-size: 13px; display: flex; align-items: center; gap: 10px; }
+.nav-icon { font-size: 17px; }
+.nav-count { margin-left: auto; font-size: 11px; color: #7d9785; background: #e4eee6; padding: 3px 7px; border-radius: 20px; }
+.sidebar-bottom { margin-top: auto; }
+.privacy-card { display: flex; gap: 10px; margin: 0 2px 19px; padding: 12px 10px; border: 1px solid #e8eee8; border-radius: 9px; background: #fafcf9; }
+.privacy-icon { color: #43835c; font-size: 18px; }
+.privacy-card strong, .profile strong { display: block; font-size: 11px; font-weight: 600; }
+.privacy-card p { margin: 5px 0 0; color: #878f87; font-size: 10px; line-height: 1.55; }
+.profile { display: flex; align-items: center; gap: 9px; padding: 14px 5px 2px; border-top: 1px solid #f0f1ed; }
+.avatar { width: 31px; height: 31px; border-radius: 50%; display: grid; place-items: center; background: #e6eee6; color: #477354; font-weight: 700; font-size: 12px; }
+.profile small { display: block; color: #959b94; margin-top: 3px; font-size: 10px; }
+.profile-more { margin-left: auto; color: #8b9189; letter-spacing: 2px; }
+
+.main { margin-left: 244px; min-height: 100vh; }
+.topbar { height: 62px; display: flex; align-items: center; justify-content: space-between; padding: 0 52px; border-bottom: 1px solid #ebede7; background: #fff; }
+.breadcrumb { color: #969b94; font-size: 11px; }
+.breadcrumb span { margin: 0 9px; color: #c9cdc6; }
+.breadcrumb strong { color: #545a53; font-weight: 600; }
+.topbar-note { font-size: 10px; color: #858c84; display: flex; gap: 7px; align-items: center; }
+.online-dot { width: 6px; height: 6px; border-radius: 50%; background: #63a774; }
+.content { max-width: 1144px; padding: 41px 52px 25px; margin: 0 auto; }
+.page-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 26px; }
+.eyebrow { color: #57906b; font-size: 9px; font-weight: 700; letter-spacing: 1.15px; }
+h1, h2, p { margin-top: 0; }
+.page-heading h1 { margin: 8px 0 5px; font: 700 27px "Avenir Next", sans-serif; letter-spacing: -1.05px; }
+.page-heading p { margin: 0; color: #858b83; font-size: 12px; }
+.button { height: 38px; padding: 0 14px; border-radius: 7px; font-size: 11px; font-weight: 600; transition: background .18s, transform .18s; }
+.button:hover:not(:disabled) { transform: translateY(-1px); }
+.button-dark { border: 1px solid #2f694b; background: #2f694b; color: white; }
+.button-dark:hover { background: #24583d; }
+.button-dark span { margin-left: 5px; }
+.page-heading .button { height: 39px; }
+.page-heading .button span { font-size: 17px; vertical-align: -1px; margin-right: 3px; }
+
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; }
+.stat-card { min-height: 116px; padding: 17px 18px 14px; border: 1px solid #e9ebe5; border-radius: 9px; background: #fff; }
+.stat-label { display: flex; align-items: center; gap: 7px; color: #8b9189; font-size: 9px; font-weight: 700; letter-spacing: .75px; }
+.stat-icon { width: 20px; height: 20px; display: grid; place-items: center; border-radius: 6px; font-size: 12px; }
+.mint { background: #e7f2e8; color: #4d9660; }.lilac { background: #f1ecf8; color: #8570af; }.peach { background: #fdf0e8; color: #c68050; }
+.stat-value { margin-top: 10px; font: 700 23px "Avenir Next", sans-serif; letter-spacing: -.8px; }
+.stat-caption { margin-top: 3px; color: #9a9f98; font-size: 10px; }
+
+.upload-panel { position: relative; display: flex; align-items: center; justify-content: space-between; min-height: 112px; padding: 20px 22px; border: 1px dashed #cdd9ce; border-radius: 10px; background: #f9fbf8; overflow: hidden; transition: background .2s, border-color .2s; }
+.upload-panel.dragging { border-color: #4d9660; background: #edf5ee; }
+.upload-panel.processing { opacity: .73; pointer-events: none; }
+.upload-copy { display: flex; align-items: center; gap: 14px; }
+.upload-symbol { width: 39px; height: 39px; display: grid; place-items: center; border-radius: 10px; color: #43815a; background: #e8f1e8; font-size: 18px; }
+.upload-copy h2 { margin: 0 0 4px; font: 650 13px "Avenir Next", sans-serif; letter-spacing: -.25px; }
+.upload-copy p { margin: 0 0 9px; font-size: 10px; color: #8a9189; }
+.file-hint { color: #999f98; font-size: 9px; }.file-hint span { color: #5b9669; margin-right: 3px; }.file-hint i { padding: 0 3px; font-style: normal; }
+.button-outline { border: 1px solid #dfe5dc; background: #fff; color: #3c453d; }
+.button-outline:hover { background: #f4f8f3; }
+.button-outline span { margin-right: 5px; color: #568362; font-size: 15px; }
+.drop-overlay { display: none; position: absolute; inset: 0; place-items: center; background: #edf5eeed; color: #326c4c; font-weight: 600; font-size: 13px; }
+.dragging .drop-overlay { display: grid; }
+.status { min-height: 0; margin: 0; color: #57825e; font-size: 11px; }
+.status:not(:empty) { display: flex; align-items: center; gap: 7px; margin: 11px 0 2px; }
+.status-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: 0 0 auto; }
+.status.error { color: #b04f4f; }.status.warning { color: #97733c; }.status.info { color: #7d8580; }
+
+.editor-card { margin-top: 14px; border: 1px solid #e5e9e2; border-radius: 10px; background: #fff; padding: 20px 22px; }
+.editor-card[hidden] { display: none; }
+.editor-heading { display: flex; align-items: flex-start; justify-content: space-between; }
+.editor-heading h2 { margin: 6px 0 4px; font: 700 16px "Avenir Next", sans-serif; letter-spacing: -.4px; }
+.editor-heading p { margin: 0; color: #858b83; font-size: 11px; }.editor-heading p strong { color: #50584f; font-weight: 600; }
+.icon-button { border: 0; background: transparent; color: #858b83; border-radius: 5px; font-size: 18px; line-height: 1; padding: 5px 7px; }
+.icon-button:hover { background: #f1f3ef; color: #303a31; }
+.confidence-banner { margin: 17px 0; padding: 10px 12px; display: flex; align-items: center; gap: 10px; border-radius: 7px; background: #f4f8f3; }
+.confidence-spark { color: #4e8d61; font-size: 15px; }
+.confidence-banner strong { display: block; color: #3b6546; font-size: 10px; }
+.confidence-banner small { display: block; margin-top: 3px; color: #818a7f; font-size: 9px; }
+.confidence-track { width: 80px; height: 5px; margin-left: auto; border-radius: 5px; background: #e3ebe1; overflow: hidden; }
+.confidence-track i { display: block; height: 100%; border-radius: inherit; background: #69a375; }
+.form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 13px 15px; }
+.form-grid label { display: grid; gap: 6px; color: #676f66; font-size: 10px; font-weight: 600; }
+.form-grid input { width: 100%; height: 36px; border: 1px solid #e4e7e1; border-radius: 6px; padding: 0 10px; outline: none; color: #343a34; font-size: 11px; background: #fff; }
+.form-grid input:focus { border-color: #7caa84; box-shadow: 0 0 0 3px #79a9811f; }
+.form-grid input::placeholder { color: #b3b8b1; }
+.editor-footer { display: flex; justify-content: space-between; align-items: flex-end; gap: 15px; margin-top: 18px; }
+.raw-preview { color: #858b83; font-size: 10px; }
+.raw-preview summary { color: #527d5a; cursor: pointer; font-weight: 600; }
+.raw-preview pre { max-width: 420px; max-height: 120px; overflow: auto; white-space: pre-wrap; font: 10px/1.5 "DM Sans", "Avenir Next", sans-serif; color: #687067; }
+.manual-note { color: #9a9f98; }.form-actions { display: flex; gap: 7px; }
+.button-quiet { border: 1px solid transparent; background: transparent; color: #777e76; }.button-quiet:hover { background: #f4f5f2; }
+
+.records-section { margin-top: 31px; }
+.section-heading { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 14px; }
+.section-heading h2 { margin: 0 0 5px; font: 700 15px "Avenir Next", sans-serif; letter-spacing: -.4px; }
+.section-heading p { margin: 0; color: #929890; font-size: 10px; }
+.button-export { height: 32px; border: 1px solid #e5e8e1; background: #fff; color: #656d64; font-size: 10px; }
+.button-export:hover:not(:disabled) { background: #f7faf6; }.button-export:disabled { opacity: .52; cursor: not-allowed; }
+.button-export span { margin-left: 4px; }
+.table-wrap { overflow-x: auto; border: 1px solid #e9ebe5; border-radius: 9px; background: #fff; }
+table { width: 100%; border-collapse: collapse; text-align: left; }
+thead { background: #fbfcfa; }
+th { padding: 11px 14px; color: #989e97; font-size: 8px; font-weight: 700; letter-spacing: .75px; white-space: nowrap; }
+td { height: 58px; padding: 9px 14px; border-top: 1px solid #f0f1ed; color: #5d645c; font-size: 10px; white-space: nowrap; }
+.vendor-cell { display: flex; align-items: center; gap: 9px; }
+.vendor-avatar { width: 29px; height: 29px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 7px; background: #eff4ed; color: #5a825c; font: 700 11px "Avenir Next", sans-serif; }
+.vendor-cell strong { display: block; max-width: 180px; overflow: hidden; color: #373d37; font-size: 10px; font-weight: 600; text-overflow: ellipsis; }
+.vendor-cell small { display: block; max-width: 180px; margin-top: 3px; overflow: hidden; color: #a0a59e; font-size: 9px; text-overflow: ellipsis; }
+.amount { color: #3c443c; font-weight: 600; }
+.confidence { display: inline-flex; gap: 5px; align-items: center; padding: 4px 7px; border-radius: 12px; background: #eff6ef; color: #58835d; font-size: 9px; }
+.confidence > span { width: 5px; height: 5px; border-radius: 50%; background: #6ea778; }
+.confidence.low { background: #fbf3e8; color: #a2763d; }.confidence.low > span { background: #d29d51; }
+.row-actions { display: flex; justify-content: flex-end; gap: 3px; opacity: .5; }.row-actions:hover { opacity: 1; }
+.row-actions .icon-button { font-size: 14px; padding: 5px; }
+.empty-cell { height: 190px; text-align: center; white-space: normal; }
+.empty-icon { width: 35px; height: 35px; display: grid; place-items: center; margin: 0 auto 8px; border-radius: 10px; background: #f1f5ef; color: #6e9671; font-size: 17px; }
+.empty-cell strong { display: block; color: #4a5149; font-size: 11px; font-weight: 600; }
+.empty-cell p { margin: 5px 0 9px; color: #999f98; font-size: 10px; }
+.text-button { border: 0; background: transparent; color: #4e8057; font-size: 10px; font-weight: 600; }.text-button span { margin-left: 3px; }
+.footer-note { padding: 22px 0 3px; text-align: center; color: #a1a69f; font-size: 9px; }.footer-note span { margin-right: 4px; color: #78a07b; }
+
+@media (max-width: 1000px) {
+  .sidebar { width: 205px; }.main { margin-left: 205px; }
+  .topbar { padding: 0 30px; }.content { padding: 35px 30px 24px; }
+  th, td { padding-left: 10px; padding-right: 10px; }
+}
+@media (max-width: 720px) {
+  .sidebar { width: 58px; padding: 17px 8px; }.brand { justify-content: center; padding: 0; }.brand > span:not(.brand-mark), .workspace-label, .nav-item:not(.active), .nav-item { font-size: 0; }.brand-mark { flex: 0 0 auto; }.workspace-label { margin-top: 34px; }.nav-item { justify-content: center; padding: 11px 0; }.nav-icon { font-size: 17px; }.nav-count, .sidebar-bottom { display: none; }
+  .main { margin-left: 58px; }.topbar { height: 52px; padding: 0 17px; }.topbar-note { font-size: 0; }.online-dot { width: 7px; height: 7px; }
+  .content { padding: 28px 17px 20px; }.page-heading { align-items: flex-end; }.page-heading h1 { font-size: 22px; }.page-heading p { max-width: 230px; line-height: 1.45; }.page-heading .button { padding: 0 10px; white-space: nowrap; font-size: 10px; }
+  .stats { gap: 7px; }.stat-card { min-height: 102px; padding: 12px 10px; }.stat-label { font-size: 7px; letter-spacing: .3px; gap: 4px; }.stat-icon { width: 17px; height: 17px; font-size: 10px; }.stat-value { font-size: 18px; }.stat-caption { font-size: 8px; line-height: 1.4; }
+  .upload-panel { min-height: 126px; align-items: flex-start; padding: 15px; flex-direction: column; gap: 12px; }.upload-copy { gap: 10px; }.upload-copy h2 { font-size: 11px; }.upload-copy p { font-size: 9px; }.upload-symbol { width: 33px; height: 33px; }.button-outline { height: 31px; }
+  .form-grid { gap: 10px; }.editor-card { padding: 16px; }.editor-footer { align-items: flex-start; flex-direction: column; }.form-actions { align-self: flex-end; }.confidence-track { width: 48px; }
+  .records-section { margin-top: 25px; }.section-heading h2 { font-size: 14px; }th { font-size: 7px; }td { font-size: 9px; }
+}
