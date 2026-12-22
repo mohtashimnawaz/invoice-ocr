@@ -8,6 +8,7 @@ let activeFileName = "";
 let rawText = "";
 let ocrConfidence = 0;
 let editingId = null;
+let invoiceQuery = "";
 let busy = false;
 
 function loadInvoices() {
@@ -47,7 +48,7 @@ function render() {
           <span>ledgerly<span class="brand-dot">.</span></span>
         </a>
         <div class="workspace-label">WORKSPACE</div>
-        <button class="nav-item active" type="button"><span class="nav-icon">▦</span> Invoices <span class="nav-count">${invoices.length}</span></button>
+        <button class="nav-item active" type="button" aria-label="Invoices"><span class="nav-icon">▦</span> Invoices <span class="nav-count">${invoices.length}</span></button>
         <div class="sidebar-bottom">
           <div class="privacy-card"><span class="privacy-icon">◈</span><div><strong>Private by design</strong><p>OCR runs right here in your browser. Your files stay yours.</p></div></div>
           <div class="profile"><span class="avatar">Y</span><div><strong>Your workspace</strong><small>Personal account</small></div><span class="profile-more">···</span></div>
@@ -70,7 +71,7 @@ function render() {
 
           <section class="upload-panel">
             <div class="upload-copy"><div class="upload-symbol">✳</div><div><h2>Start with a receipt or invoice</h2><p>Drop in a file and we’ll find the details for you.</p><div class="file-hint"><span>↳</span> JPG, PNG, WEBP or PDF <i>·</i> Max 15 MB</div></div></div>
-            <button class="button button-outline" id="upload-main" type="button"><span>↑</span> Upload a file</button>
+            <div class="upload-actions"><button class="button button-quiet" id="manual-add" type="button">Enter manually</button><button class="button button-outline" id="upload-main" type="button"><span>↑</span> Upload a file</button></div>
             <input id="file-input" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf" hidden />
             <div class="drop-overlay" aria-hidden="true">Drop your invoice to get started</div>
           </section>
@@ -79,17 +80,11 @@ function render() {
           <section id="editor" class="editor-card" hidden></section>
 
           <section class="records-section">
-            <div class="section-heading"><div><h2>Recent invoices</h2><p>Your extracted and reviewed expenses.</p></div><button id="export" class="button button-export" type="button" ${invoices.length ? "" : "disabled"}>↓ <span>Export CSV</span></button></div>
+            <div class="section-heading"><div><h2>Recent invoices</h2><p>Your extracted and reviewed expenses.</p></div><div class="table-tools"><label class="search-box"><span aria-hidden="true">⌕</span><input id="invoice-search" type="search" value="${escapeHtml(invoiceQuery)}" placeholder="Search invoices" aria-label="Search invoices" /></label><button id="export" class="button button-export" type="button" ${invoices.length ? "" : "disabled"}>↓ <span>Export CSV</span></button></div></div>
             <div class="table-wrap">
               <table>
                 <thead><tr><th>VENDOR</th><th>INVOICE DATE</th><th>TOTAL</th><th>TAX</th><th>CONFIDENCE</th><th></th></tr></thead>
-                <tbody>${invoices.length ? invoices.map((invoice) => `
-                  <tr>
-                    <td><div class="vendor-cell"><span class="vendor-avatar">${escapeHtml((invoice.vendor || "?").trim().charAt(0).toUpperCase())}</span><div><strong>${escapeHtml(invoice.vendor || "Untitled vendor")}</strong><small>${escapeHtml(invoice.fileName || "Manually added")}</small></div></div></td>
-                    <td>${escapeHtml(formatDate(invoice.date))}</td><td class="amount">${money(invoice.total)}</td><td>${money(invoice.tax)}</td>
-                    <td><span class="confidence ${Number(invoice.confidence) < 70 ? "low" : ""}"><span></span>${Number(invoice.confidence || 0)}%</span></td>
-                    <td><div class="row-actions"><button class="icon-button edit-record" data-id="${escapeHtml(invoice.id)}" aria-label="Edit ${escapeHtml(invoice.vendor)}">✎</button><button class="icon-button delete-record" data-id="${escapeHtml(invoice.id)}" aria-label="Delete ${escapeHtml(invoice.vendor)}">×</button></div></td>
-                  </tr>`).join("") : `<tr><td class="empty-cell" colspan="6"><div class="empty-icon">▤</div><strong>No invoices just yet</strong><p>Upload an invoice and your extracted expenses will show up here.</p><button class="text-button" id="empty-upload" type="button">Upload your first invoice <span>→</span></button></td></tr>`}</tbody>
+                <tbody id="invoice-rows">${renderInvoiceRows()}</tbody>
               </table>
             </div>
           </section>
@@ -108,11 +103,41 @@ function formatDate(value) {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 }
 
+function renderInvoiceRows() {
+  const query = invoiceQuery.trim().toLowerCase();
+  const matchingInvoices = invoices.filter((invoice) =>
+    [invoice.vendor, invoice.fileName, invoice.date, invoice.total, invoice.tax]
+      .some((value) => String(value ?? "").toLowerCase().includes(query)),
+  );
+  if (matchingInvoices.length) {
+    return matchingInvoices.map((invoice) => `
+      <tr>
+        <td><div class="vendor-cell"><span class="vendor-avatar">${escapeHtml((invoice.vendor || "?").trim().charAt(0).toUpperCase())}</span><div><strong>${escapeHtml(invoice.vendor || "Untitled vendor")}</strong><small>${escapeHtml(invoice.fileName || "Manually added")}</small></div></div></td>
+        <td>${escapeHtml(formatDate(invoice.date))}</td><td class="amount">${money(invoice.total)}</td><td>${money(invoice.tax)}</td>
+        <td><span class="confidence ${Number(invoice.confidence) < 70 ? "low" : ""}"><span></span>${Number(invoice.confidence || 0)}%</span></td>
+        <td><div class="row-actions"><button class="icon-button edit-record" data-id="${escapeHtml(invoice.id)}" aria-label="Edit ${escapeHtml(invoice.vendor)}">✎</button><button class="icon-button delete-record" data-id="${escapeHtml(invoice.id)}" aria-label="Delete ${escapeHtml(invoice.vendor)}">×</button></div></td>
+      </tr>`).join("");
+  }
+  if (invoices.length) {
+    return `<tr><td class="empty-cell" colspan="6"><strong>No matching invoices</strong><p>Try a different search or clear the filter.</p><button class="text-button clear-search" type="button">Clear search <span>×</span></button></td></tr>`;
+  }
+  return `<tr><td class="empty-cell" colspan="6"><div class="empty-icon">▤</div><strong>No invoices just yet</strong><p>Upload an invoice and your extracted expenses will show up here.</p><button class="text-button" id="empty-upload" type="button">Upload your first invoice <span>→</span></button></td></tr>`;
+}
+
 function bindEvents() {
   const input = document.querySelector("#file-input");
   const upload = () => input.click();
   document.querySelector("#upload-top").addEventListener("click", upload);
   document.querySelector("#upload-main").addEventListener("click", upload);
+  document.querySelector("#manual-add").addEventListener("click", () => {
+    editingId = null;
+    rawText = "";
+    activeFileName = "";
+    ocrConfidence = 0;
+    render();
+    renderEditor({ vendor: "", date: "", total: "", tax: "" });
+    document.querySelector("#editor").scrollIntoView({ behavior: "smooth", block: "center" });
+  });
   document.querySelector("#empty-upload")?.addEventListener("click", upload);
   input.addEventListener("change", () => {
     const [file] = input.files ?? [];
@@ -135,20 +160,30 @@ function bindEvents() {
     if (file) processFile(file);
   });
   document.querySelector("#export").addEventListener("click", exportCsv);
-  document.querySelectorAll(".edit-record").forEach((button) => {
-    button.addEventListener("click", () => {
-      editingId = button.dataset.id;
+  document.querySelector("#invoice-search").addEventListener("input", (event) => {
+    invoiceQuery = event.currentTarget.value;
+    document.querySelector("#invoice-rows").innerHTML = renderInvoiceRows();
+  });
+  document.querySelector("#invoice-rows").addEventListener("click", (event) => {
+    if (event.target.closest(".clear-search")) {
+      invoiceQuery = "";
+      render();
+      return;
+    }
+    const editButton = event.target.closest(".edit-record");
+    if (editButton) {
+      editingId = editButton.dataset.id;
       rawText = "";
       activeFileName = "";
       render();
       document.querySelector("#editor").scrollIntoView({ behavior: "smooth", block: "center" });
-    });
-  });
-  document.querySelectorAll(".delete-record").forEach((button) => {
-    button.addEventListener("click", () => {
-      const updatedInvoices = invoices.filter((invoice) => invoice.id !== button.dataset.id);
+      return;
+    }
+    const deleteButton = event.target.closest(".delete-record");
+    if (deleteButton) {
+      const updatedInvoices = invoices.filter((invoice) => invoice.id !== deleteButton.dataset.id);
       if (persistInvoices(updatedInvoices)) render();
-    });
+    }
   });
 }
 
@@ -259,7 +294,7 @@ function renderEditor(fields = null) {
   const confidence = invoice?.confidence ?? ocrConfidence;
   editor.hidden = false;
   editor.innerHTML = `
-    <div class="editor-heading"><div><div class="eyebrow">${editingId ? "REVIEW RECORD" : "EXTRACTION PREVIEW"}</div><h2>${editingId ? "Edit invoice details" : "Review your invoice"}</h2><p>${editingId ? "Make any corrections and save your changes." : `Extracted from <strong>${escapeHtml(activeFileName)}</strong>. Check everything looks right.`}</p></div><button type="button" class="icon-button close-editor" aria-label="Close editor">×</button></div>
+    <div class="editor-heading"><div><div class="eyebrow">${editingId ? "REVIEW RECORD" : rawText ? "EXTRACTION PREVIEW" : "MANUAL ENTRY"}</div><h2>${editingId ? "Edit invoice details" : rawText ? "Review your invoice" : "Add invoice details"}</h2><p>${editingId ? "Make any corrections and save your changes." : rawText ? `Extracted from <strong>${escapeHtml(activeFileName)}</strong>. Check everything looks right.` : "Enter the details below, then save them to your expense list."}</p></div><button type="button" class="icon-button close-editor" aria-label="Close editor">×</button></div>
     <div class="confidence-banner"><span class="confidence-spark">✳</span><span><strong>${confidence}% OCR confidence</strong><small>${confidence < 70 ? "Worth a closer look — OCR can stumble on handwriting or tilted pages." : "OCR did its best. A quick check is always a good idea."}</small></span><span class="confidence-track"><i style="width:${Math.max(0, Math.min(100, confidence))}%"></i></span></div>
     <form id="invoice-form">
       <div class="form-grid">
@@ -268,7 +303,7 @@ function renderEditor(fields = null) {
         <label>Total amount<input name="total" type="number" min="0" step="0.01" value="${escapeHtml(values.total)}" placeholder="0.00" /></label>
         <label>Tax amount<input name="tax" type="number" min="0" step="0.01" value="${escapeHtml(values.tax)}" placeholder="0.00" /></label>
       </div>
-      <div class="editor-footer"><div class="raw-preview">${rawText ? `<details><summary>View extracted text</summary><pre>${escapeHtml(rawText)}</pre></details>` : `<span class="manual-note">Fields are editable — fill in anything OCR missed.</span>`}</div><div class="form-actions"><button type="button" class="button button-quiet cancel-edit">Cancel</button><button type="submit" class="button button-dark">${editingId ? "Save changes" : "Save invoice"} <span>→</span></button></div></div>
+      <div class="editor-footer"><div class="raw-preview">${rawText ? `<details><summary>View extracted text</summary><pre>${escapeHtml(rawText)}</pre></details>` : editingId ? `<span class="manual-note">Fields are editable — update any detail.</span>` : `<span class="manual-note">Add at least one detail to save this invoice.</span>`}</div><div class="form-actions"><button type="button" class="button button-quiet cancel-edit">Cancel</button><button type="submit" class="button button-dark">${editingId ? "Save changes" : "Save invoice"} <span>→</span></button></div></div>
     </form>`;
 
   editor.querySelector(".close-editor").addEventListener("click", closeEditor);
@@ -296,6 +331,7 @@ function renderEditor(fields = null) {
     editingId = null;
     rawText = "";
     activeFileName = "";
+    invoiceQuery = "";
     render();
     setStatus("Invoice saved to this browser.", "success");
   });
